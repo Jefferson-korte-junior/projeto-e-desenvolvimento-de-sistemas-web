@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* Classes que se repetem em quase todas as telas. Ficam aqui para não
+   repetir a mesma lista de classes do Tailwind em todo lugar. */
+@layer components {
+  .cartao {
+    @apply rounded-lg border border-slate-200 bg-white p-4 shadow-sm;
+  }
+
+  .titulo {
+    @apply mb-4 text-2xl font-bold text-slate-800;
+  }
+
+  .subtitulo {
+    @apply mb-3 text-lg font-semibold text-slate-700;
+  }
+
+  .botao {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .botao-claro {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .botao-perigo {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .botao-pequeno {
+    @apply px-2 py-1 text-xs;
+  }
+
+  .rotulo {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+
+  .campo {
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none disabled:bg-slate-100;
+  }
+
+  .tabela {
+    @apply w-full text-left text-sm;
+  }
+
+  .tabela th {
+    @apply border-b border-slate-200 px-3 py-2 font-semibold whitespace-nowrap text-slate-600;
+  }
+
+  .tabela td {
+    @apply border-b border-slate-100 px-3 py-2 align-top;
+  }
+
+  .link {
+    @apply cursor-pointer text-blue-600 hover:underline;
+  }
+}
+
+/* O relatório impresso sai com a folha deitada, para caber mais colunas */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 1cm;
+  }
+}
