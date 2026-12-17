@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
+import { CentrosModule } from './centros/centros.module';
 import { LoggerMiddleware } from './comum/middlewares/logger.middleware';
 import { validarAmbiente } from './config/validar-ambiente';
 import { criarOpcoesBanco } from './database/opcoes-banco';
@@ -19,6 +20,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     // um módulo por assunto
     AuthModule,
     UsuariosModule,
+    CentrosModule,
   ],
   controllers: [SaudeController],
 })
