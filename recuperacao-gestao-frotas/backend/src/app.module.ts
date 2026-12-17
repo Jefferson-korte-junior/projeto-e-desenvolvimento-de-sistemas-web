@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AbastecimentosModule } from './abastecimentos/abastecimentos.module';
 import { AuthModule } from './auth/auth.module';
 import { CentrosModule } from './centros/centros.module';
 import { LoggerMiddleware } from './comum/middlewares/logger.middleware';
@@ -31,6 +32,7 @@ import { VeiculosModule } from './veiculos/veiculos.module';
     EntregasModule,
     RotasModule,
     RastreamentoModule,
+    AbastecimentosModule,
   ],
   controllers: [SaudeController],
 })
