@@ -8,6 +8,7 @@ import { validarAmbiente } from './config/validar-ambiente';
 import { criarOpcoesBanco } from './database/opcoes-banco';
 import { SaudeController } from './saude.controller';
 import { UsuariosModule } from './usuarios/usuarios.module';
+import { VeiculosModule } from './veiculos/veiculos.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     AuthModule,
     UsuariosModule,
     CentrosModule,
+    VeiculosModule,
   ],
   controllers: [SaudeController],
 })
