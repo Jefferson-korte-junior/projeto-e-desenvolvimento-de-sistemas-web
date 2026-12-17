@@ -1,0 +1,703 @@
+# Requisições de teste da API de Frotas e Logística
+#
+# Para usar: instale a extensão REST Client no VS Code, abra este arquivo
+# e clique em "Send Request" em cima de cada requisição.
+#
+# Antes: API rodando (npm run start:dev) e o banco recém-criado pelo
+# npm run seed. Rode de cima para baixo, porque algumas requisições usam
+# o resultado das anteriores (o token do login, o id do que foi criado).
+# Elas mudam os dados. Para voltar ao começo, rode o npm run seed de novo.
+#
+# Os ids usados (veículo 6, rota 16, entregas 34 a 36...) são os que o
+# seed cria. As datas são calculadas na hora pelo próprio REST Client.
+
+@api = http://localhost:3001
+@senha = frota2026
+@chaveRastreador = rastreador-demo-2026
+@chaveErp = erp-demo-2026
+@hoje = {{$localDatetime 'YYYY-MM-DD'}}
+
+@tokenGestor = {{loginGestor.response.body.$.dados.token}}
+@tokenOperador = {{loginOperador.response.body.$.dados.token}}
+@tokenFernanda = {{loginFernanda.response.body.$.dados.token}}
+@tokenMecanico = {{loginMecanico.response.body.$.dados.token}}
+@tokenAdmin = {{loginAdmin.response.body.$.dados.token}}
+
+
+############################################################
+# Saúde e autenticação (RF1)
+############################################################
+
+### API e banco no ar (pública). Esperado: 200
+GET {{api}}/saude
+
+### Login do gestor. Esperado: 200
+# @name loginGestor
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "gestor@frotas.com", "senha": "{{senha}}" }
+
+### Login do operador. Esperado: 200
+# @name loginOperador
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "operador@frotas.com", "senha": "{{senha}}" }
+
+### Login da motorista Fernanda (rota planejada para hoje). Esperado: 200
+# @name loginFernanda
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "fernanda@frotas.com", "senha": "{{senha}}" }
+
+### Login do mecânico. Esperado: 200
+# @name loginMecanico
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "mecanico@frotas.com", "senha": "{{senha}}" }
+
+### Login do administrador. Esperado: 200
+# @name loginAdmin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@frotas.com", "senha": "{{senha}}" }
+
+### Senha errada. Esperado: 401 "E-mail ou senha inválidos."
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "gestor@frotas.com", "senha": "senha-errada" }
+
+### Conta desativada. Esperado: 403
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "paulo@frotas.com", "senha": "{{senha}}" }
+
+### Quem está logado. Esperado: 200
+GET {{api}}/auth/eu
+Authorization: Bearer {{tokenGestor}}
+
+### Sem token. Esperado: 401
+GET {{api}}/veiculos
+
+### Trocar a senha com a senha atual errada. Esperado: 422
+PATCH {{api}}/auth/senha
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "senhaAtual": "nao-e-esta", "novaSenha": "outra-senha-2026" }
+
+
+############################################################
+# Veículos (RF2)
+############################################################
+
+### Listar com busca e paginação. Esperado: 200
+GET {{api}}/veiculos?busca=RH&pagina=1&limite=5
+Authorization: Bearer {{tokenGestor}}
+
+### Consultar um veículo. Esperado: 200
+GET {{api}}/veiculos/1
+Authorization: Bearer {{tokenGestor}}
+
+### Cadastrar (a categoria de CNH exigida vem do tipo). Esperado: 201
+# @name novoVeiculo
+POST {{api}}/veiculos
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "placa": "TST1A23",
+  "marca": "Volkswagen",
+  "modelo": "Delivery 11.180",
+  "ano": 2023,
+  "tipo": "CAMINHAO",
+  "capacidadeKg": 7000,
+  "kmAtual": 15000,
+  "seguroValidade": "{{$localDatetime 'YYYY-MM-DD' 200 d}}",
+  "licenciamentoValidade": "{{$localDatetime 'YYYY-MM-DD' 120 d}}",
+  "centroId": 1
+}
+
+### Placa repetida. Esperado: 409
+POST {{api}}/veiculos
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "placa": "RHA1B23", "marca": "Volvo", "modelo": "VM 270", "ano": 2020, "tipo": "CAMINHAO", "centroId": 1 }
+
+### Dados errados. Esperado: 400 com a lista em "detalhes"
+POST {{api}}/veiculos
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "placa": "123", "marca": "", "ano": 1800, "tipo": "AVIAO", "centroId": 1 }
+
+### Operador não cadastra veículo. Esperado: 403
+POST {{api}}/veiculos
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{ "placa": "TST9Z99", "marca": "Fiat", "modelo": "Strada", "ano": 2022, "tipo": "CARRO", "centroId": 1 }
+
+### Editar o veículo novo. Esperado: 200
+PATCH {{api}}/veiculos/{{novoVeiculo.response.body.$.dados.id}}
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "capacidadeKg": 7500 }
+
+### Desativar o veículo novo (não apaga o histórico). Esperado: 200
+PATCH {{api}}/veiculos/{{novoVeiculo.response.body.$.dados.id}}
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "ativo": false }
+
+### Desativar o RHA1B23, que está em rota. Esperado: 422
+PATCH {{api}}/veiculos/1
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "ativo": false }
+
+
+############################################################
+# Motoristas e habilitação (RF3)
+############################################################
+
+### Motoristas com a CNH vencida. Esperado: 200 (Eduardo Nunes)
+GET {{api}}/motoristas?situacaoCnh=VENCIDA
+Authorization: Bearer {{tokenGestor}}
+
+### Cadastrar o motorista junto com a conta de login. Esperado: 201
+POST {{api}}/motoristas
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "nome": "Gabriel Teste",
+  "email": "gabriel@frotas.com",
+  "senha": "gabriel-2026",
+  "cnhNumero": "98765432100",
+  "cnhCategoria": "D",
+  "cnhValidade": "{{$localDatetime 'YYYY-MM-DD' 900 d}}",
+  "telefone": "(45) 99999-0000"
+}
+
+### CNH repetida. Esperado: 409
+POST {{api}}/motoristas
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "nome": "Outro Teste",
+  "email": "outro@frotas.com",
+  "senha": "outro-2026",
+  "cnhNumero": "98765432100",
+  "cnhCategoria": "B",
+  "cnhValidade": "{{$localDatetime 'YYYY-MM-DD' 900 d}}"
+}
+
+### A motorista vê os próprios dados e a CNH. Esperado: 200
+GET {{api}}/motoristas/eu
+Authorization: Bearer {{tokenFernanda}}
+
+
+############################################################
+# Planejamento e distribuição de rotas (RF4)
+############################################################
+
+### Veículos e motoristas livres hoje. Esperado: 200
+GET {{api}}/rotas/disponiveis?data={{hoje}}
+Authorization: Bearer {{tokenOperador}}
+
+### Entregas a distribuir (sem rota). Esperado: 200
+GET {{api}}/entregas?aDistribuir=true
+Authorization: Bearer {{tokenOperador}}
+
+### Planejar rota para hoje: Diego no RHB2C34 com 2 entregas. Esperado: 201
+# @name novaRota
+POST {{api}}/rotas
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{
+  "data": "{{hoje}}",
+  "centroId": 2,
+  "veiculoId": 2,
+  "motoristaId": 3,
+  "entregaIds": [42, 40],
+  "descricao": "Rota de teste do requisicoes.http"
+}
+
+### Eduardo tem a CNH vencida. Esperado: 422 CNH_INVALIDA
+POST {{api}}/rotas
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{
+  "data": "{{hoje}}",
+  "centroId": 2,
+  "veiculoId": 5,
+  "motoristaId": 4,
+  "entregaIds": [45]
+}
+
+### O RHB2C34 já está na rota de hoje. Esperado: 409 INDISPONIVEL
+POST {{api}}/rotas
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{
+  "data": "{{hoje}}",
+  "centroId": 2,
+  "veiculoId": 2,
+  "motoristaId": 2,
+  "entregaIds": [45]
+}
+
+### A carga passa da capacidade do carro RHD6G78 (650 kg). Esperado: 422
+POST {{api}}/rotas
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{
+  "data": "{{$localDatetime 'YYYY-MM-DD' 3 d}}",
+  "centroId": 1,
+  "veiculoId": 6,
+  "motoristaId": 5,
+  "entregaIds": [43]
+}
+
+### Cancelar a rota planejada (as entregas voltam para a fila). Esperado: 200
+PATCH {{api}}/rotas/{{novaRota.response.body.$.dados.id}}/cancelar
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{ "motivo": "Teste do cancelamento" }
+
+### As rotas da motorista logada. Esperado: 200
+GET {{api}}/rotas/minhas
+Authorization: Bearer {{tokenFernanda}}
+
+### Fernanda inicia a rota 16 com o km do painel. Esperado: 200 (veículo EM_ROTA)
+PATCH {{api}}/rotas/16/iniciar
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "kmInicial": 35150 }
+
+### Rota de outra motorista (a 15 é da Ana). Esperado: 404
+GET {{api}}/rotas/15
+Authorization: Bearer {{tokenFernanda}}
+
+
+############################################################
+# Localização em tempo real (RF5)
+############################################################
+
+### O rastreador do RHD6G78 manda a posição. Esperado: 201
+POST {{api}}/rastreamento/posicoes
+x-chave-integracao: {{chaveRastreador}}
+Content-Type: application/json
+
+{ "placa": "RHD6G78", "latitude": -24.9555, "longitude": -54.3361, "velocidade": 62 }
+
+### Sem a chave. Esperado: 401
+POST {{api}}/rastreamento/posicoes
+Content-Type: application/json
+
+{ "placa": "RHD6G78", "latitude": -24.9555, "longitude": -54.3361 }
+
+### Última posição de cada veículo (o que o mapa usa). Esperado: 200
+GET {{api}}/rastreamento/atual
+Authorization: Bearer {{tokenOperador}}
+
+### Trajeto do RHD6G78 hoje. Esperado: 200
+GET {{api}}/rastreamento/veiculos/6?data={{hoje}}
+Authorization: Bearer {{tokenOperador}}
+
+
+############################################################
+# Entregas concluídas, atrasadas e canceladas (RF6)
+############################################################
+
+### Cadastrar uma entrega (o prazo precisa ser no futuro). Esperado: 201
+POST {{api}}/entregas
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{
+  "destinatario": "Padaria Pão Quente",
+  "endereco": "Rua Paraná, 500",
+  "cidade": "Medianeira",
+  "latitude": -25.2955,
+  "longitude": -54.0938,
+  "pesoKg": 80,
+  "prazo": "{{$datetime iso8601 2 d}}"
+}
+
+### Prazo no passado. Esperado: 422
+POST {{api}}/entregas
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{
+  "destinatario": "Padaria Pão Quente",
+  "endereco": "Rua Paraná, 500",
+  "cidade": "Medianeira",
+  "latitude": -25.2955,
+  "longitude": -54.0938,
+  "prazo": "2020-01-01T12:00:00.000Z"
+}
+
+### Fernanda registra a entrega 34 (o servidor decide CONCLUIDA ou ATRASADA). Esperado: 200
+PATCH {{api}}/entregas/34/registrar
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "observacao": "Recebido na portaria" }
+
+### Registrar de novo a mesma entrega. Esperado: 422 TRANSICAO_INVALIDA
+PATCH {{api}}/entregas/34/registrar
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{}
+
+### Cancelar sem motivo. Esperado: 400
+PATCH {{api}}/entregas/35/cancelar
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{}
+
+### Cancelar com o motivo. Esperado: 200
+PATCH {{api}}/entregas/35/cancelar
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "motivo": "Estabelecimento fechado" }
+
+### Entregas canceladas. Esperado: 200
+GET {{api}}/entregas?status=CANCELADA
+Authorization: Bearer {{tokenOperador}}
+
+
+############################################################
+# Abastecimentos durante a viagem (RF7)
+############################################################
+
+### Km menor que o do veículo. Esperado: 422
+POST {{api}}/abastecimentos
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "combustivel": "GASOLINA", "litros": 30.5, "valorTotal": 189.1, "kmOdometro": 100 }
+
+### Abastecimento certo (o preço do litro é calculado). Esperado: 201
+POST {{api}}/abastecimentos
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "combustivel": "GASOLINA", "litros": 30.5, "valorTotal": 189.1, "kmOdometro": 35190, "posto": "Posto Central" }
+
+### A motorista só vê os abastecimentos dela. Esperado: 200
+GET {{api}}/abastecimentos
+Authorization: Bearer {{tokenFernanda}}
+
+### Concluir com entrega pendente (a 36). Esperado: 422
+PATCH {{api}}/rotas/16/concluir
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "kmFinal": 35260 }
+
+### Registrar a última entrega. Esperado: 200
+PATCH {{api}}/entregas/36/registrar
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{}
+
+### Agora a rota conclui e o veículo fica livre. Esperado: 200
+PATCH {{api}}/rotas/16/concluir
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "kmFinal": 35260 }
+
+
+############################################################
+# Manutenções e serviços do mecânico (RF8 e RF9)
+############################################################
+
+### Preventiva sem data e sem km. Esperado: 400
+POST {{api}}/manutencoes
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "veiculoId": 7, "tipo": "PREVENTIVA", "descricao": "Revisão geral" }
+
+### Agendar uma preventiva por data. Esperado: 201
+# @name agendar
+POST {{api}}/manutencoes
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "veiculoId": 7,
+  "tipo": "PREVENTIVA",
+  "descricao": "Troca de óleo e relação",
+  "dataPrevista": "{{$localDatetime 'YYYY-MM-DD' 10 d}}"
+}
+
+### Fila do mecânico. Esperado: 200
+GET {{api}}/manutencoes?status=AGENDADA
+Authorization: Bearer {{tokenMecanico}}
+
+### Concluir sem ter começado. Esperado: 422 TRANSICAO_INVALIDA
+PATCH {{api}}/manutencoes/{{agendar.response.body.$.dados.id}}/concluir
+Authorization: Bearer {{tokenMecanico}}
+Content-Type: application/json
+
+{}
+
+### O mecânico começa (o veículo fica EM_MANUTENCAO). Esperado: 200
+PATCH {{api}}/manutencoes/{{agendar.response.body.$.dados.id}}/iniciar
+Authorization: Bearer {{tokenMecanico}}
+
+### Concluir sem nenhum serviço. Esperado: 422
+PATCH {{api}}/manutencoes/{{agendar.response.body.$.dados.id}}/concluir
+Authorization: Bearer {{tokenMecanico}}
+Content-Type: application/json
+
+{}
+
+### Registrar um serviço (o custo total soma sozinho). Esperado: 201
+POST {{api}}/manutencoes/{{agendar.response.body.$.dados.id}}/servicos
+Authorization: Bearer {{tokenMecanico}}
+Content-Type: application/json
+
+{ "descricao": "Troca de óleo e do kit relação", "pecas": "Óleo 1 L e kit relação", "custoPecas": 210.5, "custoMaoObra": 80 }
+
+### Motorista não lança serviço. Esperado: 403
+POST {{api}}/manutencoes/{{agendar.response.body.$.dados.id}}/servicos
+Authorization: Bearer {{tokenFernanda}}
+Content-Type: application/json
+
+{ "descricao": "Teste", "custoPecas": 0, "custoMaoObra": 0 }
+
+### Concluir e já agendar a próxima revisão. Esperado: 200
+PATCH {{api}}/manutencoes/{{agendar.response.body.$.dados.id}}/concluir
+Authorization: Bearer {{tokenMecanico}}
+Content-Type: application/json
+
+{ "observacao": "Tudo certo", "proximaData": "{{$localDatetime 'YYYY-MM-DD' 180 d}}" }
+
+### Histórico do veículo. Esperado: 200
+GET {{api}}/veiculos/7/historico
+Authorization: Bearer {{tokenMecanico}}
+
+
+############################################################
+# Alertas, indicadores e relatórios (RF10, RF11 e RF12)
+############################################################
+
+### Alertas de vencimento. Esperado: 200
+GET {{api}}/alertas
+Authorization: Bearer {{tokenGestor}}
+
+### Operador não vê os alertas. Esperado: 403
+GET {{api}}/alertas
+Authorization: Bearer {{tokenOperador}}
+
+### Indicadores dos últimos 30 dias. Esperado: 200
+GET {{api}}/indicadores
+Authorization: Bearer {{tokenGestor}}
+
+### Relatório operacional. Esperado: 200
+GET {{api}}/relatorios/operacional
+Authorization: Bearer {{tokenOperador}}
+
+### Relatório financeiro em CSV. Esperado: 200 (arquivo .csv)
+GET {{api}}/relatorios/financeiro?formato=csv
+Authorization: Bearer {{tokenGestor}}
+
+### Operador não vê o financeiro. Esperado: 403
+GET {{api}}/relatorios/financeiro
+Authorization: Bearer {{tokenOperador}}
+
+### Período maior que 1 ano. Esperado: 422
+GET {{api}}/relatorios/produtividade?de=2024-01-01&ate=2026-12-16
+Authorization: Bearer {{tokenGestor}}
+
+
+############################################################
+# Documentos anexados (RF13)
+############################################################
+
+### Anexar um PDF ao veículo RHD6G78. Esperado: 201
+# @name novoDocumento
+POST {{api}}/documentos
+Authorization: Bearer {{tokenGestor}}
+Content-Type: multipart/form-data; boundary=----limite
+
+------limite
+Content-Disposition: form-data; name="tipo"
+
+CRLV
+------limite
+Content-Disposition: form-data; name="veiculoId"
+
+6
+------limite
+Content-Disposition: form-data; name="validade"
+
+{{$localDatetime 'YYYY-MM-DD' 300 d}}
+------limite
+Content-Disposition: form-data; name="arquivo"; filename="crlv-teste.pdf"
+Content-Type: application/pdf
+
+%PDF-1.4
+documento de teste
+%%EOF
+------limite--
+
+### Arquivo que não é PDF nem imagem, mesmo com o nome .pdf. Esperado: 400
+POST {{api}}/documentos
+Authorization: Bearer {{tokenGestor}}
+Content-Type: multipart/form-data; boundary=----limite
+
+------limite
+Content-Disposition: form-data; name="tipo"
+
+LAUDO
+------limite
+Content-Disposition: form-data; name="veiculoId"
+
+6
+------limite
+Content-Disposition: form-data; name="arquivo"; filename="falso.pdf"
+Content-Type: application/pdf
+
+MZ isto não é um PDF
+------limite--
+
+### Documentos do veículo. Esperado: 200
+GET {{api}}/documentos?veiculoId=6
+Authorization: Bearer {{tokenGestor}}
+
+### Baixar o arquivo. Esperado: 200 (o PDF)
+GET {{api}}/documentos/{{novoDocumento.response.body.$.dados.id}}/arquivo
+Authorization: Bearer {{tokenGestor}}
+
+### Motorista não baixa documento de veículo. Esperado: 404
+GET {{api}}/documentos/{{novoDocumento.response.body.$.dados.id}}/arquivo
+Authorization: Bearer {{tokenFernanda}}
+
+### Apagar o documento. Esperado: 204
+DELETE {{api}}/documentos/{{novoDocumento.response.body.$.dados.id}}
+Authorization: Bearer {{tokenGestor}}
+
+
+############################################################
+# Integração com o ERP
+############################################################
+
+### O ERP manda pedidos, que viram entregas a distribuir. Esperado: 201
+POST {{api}}/integracoes/erp/entregas
+x-chave-integracao: {{chaveErp}}
+Content-Type: application/json
+
+{
+  "pedidos": [
+    {
+      "codigo": "PED-9001",
+      "destinatario": "Mercado Bom Dia",
+      "endereco": "Avenida Brasil, 2000",
+      "cidade": "Cascavel",
+      "latitude": -24.9555,
+      "longitude": -53.4552,
+      "pesoKg": 150,
+      "prazo": "{{$datetime iso8601 3 d}}"
+    }
+  ]
+}
+
+### O mesmo pedido de novo. Esperado: 409
+POST {{api}}/integracoes/erp/entregas
+x-chave-integracao: {{chaveErp}}
+Content-Type: application/json
+
+{
+  "pedidos": [
+    {
+      "codigo": "PED-9001",
+      "destinatario": "Mercado Bom Dia",
+      "endereco": "Avenida Brasil, 2000",
+      "cidade": "Cascavel",
+      "latitude": -24.9555,
+      "longitude": -53.4552,
+      "prazo": "{{$datetime iso8601 3 d}}"
+    }
+  ]
+}
+
+### Chave errada. Esperado: 401
+GET {{api}}/integracoes/erp/custos
+x-chave-integracao: chave-errada-123
+
+### Custos da frota no período, para a contabilidade. Esperado: 200
+GET {{api}}/integracoes/erp/custos
+x-chave-integracao: {{chaveErp}}
+
+
+############################################################
+# Administração: contas e centros
+############################################################
+
+### Contas da equipe. Esperado: 200
+GET {{api}}/usuarios
+Authorization: Bearer {{tokenAdmin}}
+
+### Criar uma conta de operador. Esperado: 201
+POST {{api}}/usuarios
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nome": "Teste Operador", "email": "teste.operador@frotas.com", "senha": "operador-2026", "papel": "OPERADOR" }
+
+### Motorista não é criado aqui (vai junto com a CNH em /motoristas). Esperado: 422
+POST {{api}}/usuarios
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nome": "Teste Motorista", "email": "teste.motorista@frotas.com", "senha": "motorista-2026", "papel": "MOTORISTA" }
+
+### O admin não desativa a própria conta. Esperado: 422
+PATCH {{api}}/usuarios/1
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "ativo": false }
+
+### Cadastrar um centro de distribuição. Esperado: 201
+POST {{api}}/centros
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nome": "CD Foz do Iguaçu", "cidade": "Foz do Iguaçu", "uf": "PR", "latitude": -25.5163, "longitude": -54.5854 }
+
+### Gestor não cadastra centro. Esperado: 403
+POST {{api}}/centros
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "nome": "CD Medianeira", "cidade": "Medianeira", "uf": "PR", "latitude": -25.2955, "longitude": -54.0938 }
