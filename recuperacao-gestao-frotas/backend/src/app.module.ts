@@ -8,6 +8,7 @@ import { LoggerMiddleware } from './comum/middlewares/logger.middleware';
 import { validarAmbiente } from './config/validar-ambiente';
 import { criarOpcoesBanco } from './database/opcoes-banco';
 import { EntregasModule } from './entregas/entregas.module';
+import { ManutencoesModule } from './manutencoes/manutencoes.module';
 import { MotoristasModule } from './motoristas/motoristas.module';
 import { RastreamentoModule } from './rastreamento/rastreamento.module';
 import { RotasModule } from './rotas/rotas.module';
@@ -33,6 +34,7 @@ import { VeiculosModule } from './veiculos/veiculos.module';
     RotasModule,
     RastreamentoModule,
     AbastecimentosModule,
+    ManutencoesModule,
   ],
   controllers: [SaudeController],
 })
