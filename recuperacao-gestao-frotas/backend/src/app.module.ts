@@ -1,10 +1,12 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module';
 import { LoggerMiddleware } from './comum/middlewares/logger.middleware';
 import { validarAmbiente } from './config/validar-ambiente';
 import { criarOpcoesBanco } from './database/opcoes-banco';
 import { SaudeController } from './saude.controller';
+import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
   imports: [
@@ -14,6 +16,9 @@ import { SaudeController } from './saude.controller';
       inject: [ConfigService],
       useFactory: criarOpcoesBanco,
     }),
+    // um módulo por assunto
+    AuthModule,
+    UsuariosModule,
   ],
   controllers: [SaudeController],
 })
