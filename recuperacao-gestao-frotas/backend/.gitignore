@@ -1,0 +1,25 @@
+# dependências e build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# variáveis de ambiente: cada um tem o seu .env na máquina.
+# Só o .env.example vai para o Git.
+.env
+.env.*
+!.env.example
+
+# banco SQLite local (criado pela API e pelo seed)
+/dados/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# arquivos enviados pelo sistema (documentos dos veículos e motoristas)
+/uploads/
+
+# logs e arquivos de sistema
+*.log
+.DS_Store
