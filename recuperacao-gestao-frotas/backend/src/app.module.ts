@@ -7,6 +7,7 @@ import { CentrosModule } from './centros/centros.module';
 import { LoggerMiddleware } from './comum/middlewares/logger.middleware';
 import { validarAmbiente } from './config/validar-ambiente';
 import { criarOpcoesBanco } from './database/opcoes-banco';
+import { DocumentosModule } from './documentos/documentos.module';
 import { EntregasModule } from './entregas/entregas.module';
 import { ManutencoesModule } from './manutencoes/manutencoes.module';
 import { MotoristasModule } from './motoristas/motoristas.module';
@@ -35,6 +36,7 @@ import { VeiculosModule } from './veiculos/veiculos.module';
     RastreamentoModule,
     AbastecimentosModule,
     ManutencoesModule,
+    DocumentosModule,
   ],
   controllers: [SaudeController],
 })
