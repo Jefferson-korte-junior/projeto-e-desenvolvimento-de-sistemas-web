@@ -10,6 +10,7 @@ import { validarAmbiente } from './config/validar-ambiente';
 import { criarOpcoesBanco } from './database/opcoes-banco';
 import { DocumentosModule } from './documentos/documentos.module';
 import { EntregasModule } from './entregas/entregas.module';
+import { IntegracoesModule } from './integracoes/integracoes.module';
 import { ManutencoesModule } from './manutencoes/manutencoes.module';
 import { MotoristasModule } from './motoristas/motoristas.module';
 import { RastreamentoModule } from './rastreamento/rastreamento.module';
@@ -41,6 +42,7 @@ import { VeiculosModule } from './veiculos/veiculos.module';
     DocumentosModule,
     AlertasModule,
     RelatoriosModule,
+    IntegracoesModule,
   ],
   controllers: [SaudeController],
 })
