@@ -13,6 +13,7 @@ import { EntregasModule } from './entregas/entregas.module';
 import { ManutencoesModule } from './manutencoes/manutencoes.module';
 import { MotoristasModule } from './motoristas/motoristas.module';
 import { RastreamentoModule } from './rastreamento/rastreamento.module';
+import { RelatoriosModule } from './relatorios/relatorios.module';
 import { RotasModule } from './rotas/rotas.module';
 import { SaudeController } from './saude.controller';
 import { UsuariosModule } from './usuarios/usuarios.module';
@@ -39,6 +40,7 @@ import { VeiculosModule } from './veiculos/veiculos.module';
     ManutencoesModule,
     DocumentosModule,
     AlertasModule,
+    RelatoriosModule,
   ],
   controllers: [SaudeController],
 })
